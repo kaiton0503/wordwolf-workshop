@@ -1,11 +1,11 @@
 {
-  "name": "wordwolf_mock",
+  "name": "wordwolf-02-workshop",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build:agent": "esbuild src/agent/app.ts --bundle --platform=node --target=node22 --format=esm --outfile=./agent-dist/app.js --banner:js=\"import { createRequire } from 'node:module';const require = createRequire(import.meta.url);\" && echo '{\"type\":\"module\"}' > agent-dist/package.json"
+    "build:agent": "esbuild src/agent/app.ts --bundle --platform=node --target=node22 --format=esm --outfile=./agent-dist/app.js --banner:js=\"import { createRequire } from 'node:module';const require = createRequire(import.meta.url);\" && node -e \"require('node:fs').writeFileSync('agent-dist/package.json', JSON.stringify({type:'module'}))\""
   },
   "keywords": [],
   "author": "",
