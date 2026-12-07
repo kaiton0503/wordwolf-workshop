@@ -27,34 +27,49 @@ LINE ──▶ AWS Lambda（Hono）──── Amazon DynamoDB（ゲームの�
 
 - AWS アカウント（リージョンは東京 `ap-northeast-1` を使います）
 - LINE アカウント（LINE Developers で Messaging API のチャネルを作ります）
-- Node.js 22 以上（24 推奨）
-- AWS CLI v2（`aws login` が使える新しいもの）
-- Git
+- ブラウザ（Chrome など）
 
-Docker は不要です。
+開発は、AWS の上に作る **ブラウザで使える VS Code（code-server）** で行います。手元の PC に Node.js や AWS CLI を入れる必要はありません（Windows でも Mac でも同じ手順です）。
 
-## はじめに（全員）
+## 開発環境を作る（全員）
 
-```zsh
+1. AWS マネジメントコンソールにログインし、右上のリージョンが **東京** になっていることを確認する
+2. 画面上部の **CloudShell** のアイコン（`>_`）を押して、CloudShell を開く
+3. CloudShell で、次のコマンドを実行する
+
+   ```bash
+   git clone https://github.com/kaiton0503/wordwolf-workshop.git
+   cd wordwolf-workshop/setup
+   ./deploy.sh
+   ```
+
+4. code-server のパスワード（英数字8文字以上）を決めて入力する
+5. 3〜5分待つと `code-server の URL: http://xx.xx.xx.xx:8080` が表示されるので、ブラウザの新しいタブで開き、パスワードでログインする（すぐに開けないときは、1〜2分待って再読み込み）
+
+ここから先のコマンドは、すべて **code-server のターミナル**（メニュー →「Terminal」→「New Terminal」）で実行します。
+
+```bash
+ls ~                                 # SETUP_DONE があれば、準備完了
+aws sts get-caller-identity          # 自分のアカウントが表示されれば OK（ログインは不要）
 git clone https://github.com/kaiton0503/wordwolf-workshop.git
 cd wordwolf-workshop
 git switch echo
 npm install
-aws login --region ap-northeast-1
-aws sts get-caller-identity          # 自分のアカウントが表示されれば OK
 npx cdk bootstrap                    # そのアカウント・リージョンで初めて CDK を使うときだけ
 ```
 
+code-server の左上のメニュー →「File」→「Open Folder...」で `/home/ec2-user/wordwolf-workshop` を開くと、ファイルを編集できます。
+
 ## AWS入門：エージェントを AgentCore にデプロイする（`echo`）
 
-```zsh
+```bash
 npm run build:agent                  # エージェントを agent-dist/ に1ファイルでまとめる
 npx cdk deploy
 ```
 
 まだ `.env` がないので、エージェントだけが作られます。表示された `AgentRuntimeArn` を使って呼んでみます。
 
-```zsh
+```bash
 aws bedrock-agentcore invoke-agent-runtime --region ap-northeast-1 \
   --agent-runtime-arn "<表示された AgentRuntimeArn>" \
   --runtime-session-id "hello-session-00000000000000000000001" \
@@ -69,14 +84,14 @@ aws bedrock-agentcore invoke-agent-runtime --region ap-northeast-1 \
 
 1. `.env` を作り、LINE Developers のチャネルシークレットとチャネルアクセストークンを書く
 
-   ```zsh
+   ```bash
    cp .env.example .env
    ```
 
 2. `src/app.ts` の `TODO(LINE)` を埋める（送られてきた文をそのまま返信する）
 3. デプロイする（今度は Lambda も作られる）
 
-   ```zsh
+   ```bash
    npx cdk deploy
    ```
 
@@ -85,7 +100,7 @@ aws bedrock-agentcore invoke-agent-runtime --region ap-northeast-1 \
 
 ## ワークショップ本編（`workshop-start`）
 
-```zsh
+```bash
 git switch workshop-start
 grep -rn "TODO(STEP" src             # 埋める場所の一覧
 npm run build:agent
@@ -106,11 +121,47 @@ npx cdk deploy
 
 ## 後片付け
 
-使い終わったら、AWS のリソースを消してください（消さないと、少しずつ料金がかかることがあります）。
+使い終わったら、AWS のリソースを消してください（消さないと、少しずつ料金がかかります。特に EC2 は、動かしている間ずっと課金されます）。**順番に注意**してください。
 
-```zsh
-npx cdk destroy
+1. code-server のターミナルで、アプリを消す
+
+   ```bash
+   cd ~/wordwolf-workshop
+   npx cdk destroy
+   ```
+
+2. CloudShell で、開発環境（EC2）を消す
+
+   ```bash
+   cd ~/wordwolf-workshop/setup
+   ./deploy.sh delete
+   ```
+
+先に開発環境を消すと、`cdk destroy` を実行する場所がなくなります。その場合は、CloudFormation のコンソールから `WordwolfStack` を削除してください。
+
+`cdk bootstrap` で作られた `CDKToolkit` スタックは、ほかで CDK を使わないなら、S3 バケット（`cdk-` で始まるもの）を空にしてから削除できます。
+
+## 手元の PC で進める場合
+
+code-server を使わずに、手元の PC で進めることもできます。次のものを入れてください。
+
+- Node.js 22 以上（24 推奨）
+- AWS CLI v2（`aws login` が使える新しいもの）
+- Git
+
+「開発環境を作る」の代わりに、次を実行します。
+
+```bash
+aws login --region ap-northeast-1
+aws sts get-caller-identity
+git clone https://github.com/kaiton0503/wordwolf-workshop.git
+cd wordwolf-workshop
+git switch echo
+npm install
+npx cdk bootstrap
 ```
+
+Windows では一部のコマンド（`npm run build:agent` の中の `echo` など）が動かないことがあります。WSL を使うか、code-server の手順をおすすめします。
 
 ## ファイル構成（`main`）
 
@@ -124,7 +175,10 @@ src/
 ├── ai/             # Lambda 側：エージェントに頼んで、返事の形を確かめる
 └── agent/          # AgentCore 側：Strands Agents でお題・発言・投票を作る
 infra/              # CDK（エージェント、Lambda、DynamoDB）
+setup/              # 開発環境（EC2 ＋ code-server）の CloudFormation テンプレートと作成スクリプト
 ```
+
+`setup/` は [Miura55/ec2-code-server](https://github.com/Miura55/ec2-code-server)（MIT License, Copyright (c) 2025 Koki Miura）を元に、このワークショップ用に調整したものです（Node.js 24、最新の Amazon Linux 2023、SSH なし）。
 
 ## よくあるつまずき
 
@@ -132,3 +186,5 @@ infra/              # CDK（エージェント、Lambda、DynamoDB）
 - エージェントのコードを変えたのに動きが変わらない → `npm run build:agent` を忘れていないか
 - Bedrock で Anthropic のモデルを初めて使うアカウントは、コンソールで利用の申請（用途の入力）が必要な場合があります
 - LINE から返事がない → `aws logs tail /aws/lambda/<関数名> --since 10m --region ap-northeast-1` でログを見る
+- code-server の URL が開けない → 作ってから3〜5分は準備中です。CloudShell で `./deploy.sh outputs` を実行して URL を確かめ、少し待ってから再読み込み
+- code-server のターミナルで `node -v` が見つからない → 準備がまだ終わっていません（`ls ~` に `SETUP_DONE` がない）。数分待ってから、ターミナルを開き直す

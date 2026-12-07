@@ -1,0 +1,248 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  wordwolf-workshop dev environment. EC2 (Amazon Linux 2023) with code-server, Node.js 24, AWS CLI v2 and Git.
+  Based on https://github.com/Miura55/ec2-code-server (MIT License, Copyright (c) 2025 Koki Miura).
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t3.medium
+    AllowedValues:
+      - t3.small
+      - t3.medium
+      - t3.large
+    Description: EC2 instance type
+
+  # 最新の Amazon Linux 2023 を自動で選ぶ
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+    Description: Amazon Linux 2023 AMI (resolved from SSM Parameter Store)
+
+  CodeServerPassword:
+    Type: String
+    NoEcho: true
+    MinLength: 8
+    Description: Password for code-server (8 characters or more)
+
+  AllowedCIDR:
+    Type: String
+    Default: 0.0.0.0/0
+    AllowedPattern: ^([0-9]{1,3}\.){3}[0-9]{1,3}/[0-9]{1,2}$
+    Description: CIDR block allowed to access code-server
+
+Resources:
+  # ---------- Network ----------
+  VPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags:
+        - Key: Name
+          Value: wordwolf-dev-env
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: wordwolf-dev-env
+
+  AttachGateway:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref VPC
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: wordwolf-dev-env
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: wordwolf-dev-env
+
+  PublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: AttachGateway
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRouteTable
+
+  # code-server（8080）だけを開ける。SSH は使わない
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: code-server for wordwolf-workshop
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8080
+          ToPort: 8080
+          CidrIp: !Ref AllowedCIDR
+          Description: code-server web interface
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+          Description: All outbound traffic
+      Tags:
+        - Key: Name
+          Value: wordwolf-dev-env
+
+  # ---------- IAM ----------
+  # EC2 の中から cdk bootstrap / cdk deploy / aws コマンドを使うための権限。
+  # アクセスキーは作らない（インスタンスのロールで認証される）
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/PowerUserAccess
+      Policies:
+        - PolicyName: CdkBootstrapRoles
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:DeleteRole
+                  - iam:GetRole
+                  - iam:PassRole
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                  - iam:PutRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:ListRoleTags
+                Resource: '*'
+      Tags:
+        - Key: Name
+          Value: wordwolf-dev-env
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref InstanceRole
+
+  # ---------- EC2 ----------
+  Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref InstanceProfile
+      SecurityGroupIds:
+        - !Ref SecurityGroup
+      SubnetId: !Ref PublicSubnet
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 20
+            VolumeType: gp3
+            DeleteOnTermination: true
+      MetadataOptions:
+        HttpTokens: required
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          exec > >(tee -a /var/log/user-data.log) 2>&1
+          set -x
+
+          # Node.js 24（Strands Agents の SDK は Node 22 以上が必要）
+          curl -fsSL https://rpm.nodesource.com/setup_24.x | bash -
+          dnf install -y nodejs git unzip
+
+          # AWS CLI v2（bedrock-agentcore のコマンドを使うため、最新版に入れ替える）
+          curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+          unzip -q /tmp/awscliv2.zip -d /tmp
+          /tmp/aws/install --update
+          rm -rf /tmp/aws /tmp/awscliv2.zip
+
+          # 東京リージョンをデフォルトにする
+          sudo -u ec2-user mkdir -p /home/ec2-user/.aws
+          printf '[default]\nregion = ap-northeast-1\n' > /home/ec2-user/.aws/config
+          chown -R ec2-user:ec2-user /home/ec2-user/.aws
+
+          # code-server（ブラウザで使える VS Code）
+          sudo -u ec2-user bash -c 'export HOME=/home/ec2-user && curl -fsSL https://code-server.dev/install.sh | bash -s -- --method=standalone'
+          ln -sf /home/ec2-user/.local/bin/code-server /usr/bin/code-server
+
+          sudo -u ec2-user mkdir -p /home/ec2-user/.config/code-server
+          cat > /home/ec2-user/.config/code-server/config.yaml << 'EOF'
+          bind-addr: 0.0.0.0:8080
+          auth: password
+          password: ${CodeServerPassword}
+          cert: false
+          disable-telemetry: true
+          EOF
+          chown -R ec2-user:ec2-user /home/ec2-user/.config
+
+          cat > /etc/systemd/system/code-server.service << 'EOF'
+          [Unit]
+          Description=code-server
+          After=network.target
+
+          [Service]
+          Type=simple
+          User=ec2-user
+          WorkingDirectory=/home/ec2-user
+          Environment=PATH=/usr/local/bin:/usr/bin:/bin
+          Environment=HOME=/home/ec2-user
+          ExecStart=/home/ec2-user/.local/bin/code-server --config /home/ec2-user/.config/code-server/config.yaml /home/ec2-user
+          Restart=always
+          RestartSec=10
+
+          [Install]
+          WantedBy=multi-user.target
+          EOF
+
+          systemctl daemon-reload
+          systemctl enable --now code-server
+
+          # 準備ができた印（ターミナルで ls ~ すると見える）
+          sudo -u ec2-user touch /home/ec2-user/SETUP_DONE
+      Tags:
+        - Key: Name
+          Value: wordwolf-dev-env
+
+Outputs:
+  CodeServerURL:
+    Description: Open this URL in your browser (ready a few minutes after the stack is created)
+    Value: !Sub 'http://${Instance.PublicIp}:8080'
+
+  InstanceId:
+    Description: EC2 instance ID
+    Value: !Ref Instance
