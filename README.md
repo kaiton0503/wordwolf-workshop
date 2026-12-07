@@ -125,7 +125,7 @@ cat out.json
 
    code-server の左のファイル一覧から `01-echo/.env` を開いて、`=` の後ろに貼ります。
 
-2. `01-echo/src/app.ts` の `TODO(LINE)` を埋める（送られてきた文をそのまま返信する）
+2. `01-echo/src/app.ts` の `TODO(LINE)` の下にある `// await replyText(…)` の行の、先頭の `// ` を消して保存する（送られてきた文を、そのまま返信するようになる）
 3. デプロイする（今度は Lambda も作られる）
 
    ```bash

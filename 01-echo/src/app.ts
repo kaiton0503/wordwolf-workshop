@@ -32,9 +32,10 @@ app.post("/webhook", async (c) => {
     for (const event of json_body.events ){
         // テキストメッセージだけを対象にする
         if ( event.type === "message" && event.message.type === "text" ){
-            // TODO(LINE): 送られてきた文（event.message.text）を、そのまま返信する
-            //   使うもの：replyText(返信用のトークン, 返す文, channelAccessToken)
-            //   返信用のトークンは event.replyToken に入っている
+            // TODO(LINE): 下の行の先頭の「// 」を消すと、送られてきた文をそのまま返信する
+            //   event.replyToken    … 返信に使う1回きりの切符
+            //   event.message.text  … ユーザーが送ってきた文
+            // await replyText(event.replyToken, event.message.text, channelAccessToken);
         }
     }
 
