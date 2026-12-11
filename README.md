@@ -13,7 +13,7 @@ LINE ──▶ AWS Lambda（Hono）──── Amazon DynamoDB（ゲームの�
          Amazon Bedrock（Claude Haiku 4.5）
 ```
 
-ワークショップ本編の手順（Qiita 記事）：**（公開後にここへ URL を書きます）**
+ワークショップ本編の手順（Qiita 記事）：**https://qiita.com/kaiton-ton/items/5c1d6f1035cb884da43b**
 
 > **当日、開始前に：** [はじめる前に：開発環境を作ろう（`setup/`）](./setup/) の手順を進めておいてください（開発環境・Bedrock・LINE チャネルの準備）。
 >
@@ -151,7 +151,7 @@ npx cdk deploy
 
 エージェントは同じ名前のまま、中身がワードウルフに置き換わり、DynamoDB のテーブルが足されます。Webhook URL は変わりません。LINE で「スタート」と送ると遊べます。
 
-埋める場所は次のとおりです。各 STEP の詳しい手順と例は、Qiita 記事を見てください。
+埋める場所は次のとおりです。各 STEP の詳しい手順と例は、[Qiita 記事](https://qiita.com/kaiton-ton/items/5c1d6f1035cb884da43b)を見てください。
 
 | STEP | ファイル | 埋めるもの |
 |---|---|---|

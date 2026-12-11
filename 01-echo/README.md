@@ -142,4 +142,4 @@ aws logs tail /aws/lambda/$FN --since 10m
 
 ---
 
-本編（`02-workshop`）の手順は、Qiita 記事を見てください。
+本編（`02-workshop`）の手順は、[Qiita 記事](https://qiita.com/kaiton-ton/items/5c1d6f1035cb884da43b)を見てください。
