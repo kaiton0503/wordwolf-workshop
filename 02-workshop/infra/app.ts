@@ -4,7 +4,7 @@ import { WordwolfStack } from "./stack.js";
 const app = new App();
 const suffix = app.node.tryGetContext('suffix') ?? '';
 // ベースのスタック名に結合
-const stackName = `$WordwolfStack{suffix}`;
+const stackName = `$WordwolfStack${suffix}`;
 
 
 new WordwolfStack(app, "WordwolfStack", {
