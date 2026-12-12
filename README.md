@@ -28,9 +28,21 @@ LINE ──▶ AWS Lambda（Hono）──── Amazon DynamoDB（ゲームの�
 | `02-workshop/` | ワードウルフ。STEP 3〜5 が穴埋め（`TODO(STEP◯)`） | ワークショップ本編 |
 | `03-complete/` | ワードウルフの完成版 | 答え合わせ・遅れたときの合流先 |
 
-`01` → `02` → `03` は、それぞれ独立したプロジェクトです。フォルダを移動して `npx cdk deploy` すると、**同じ AWS の環境（スタック `WordwolfStack`）が、そのフォルダの中身で上書きされます**。前のフォルダで書き換えたコードは、そのまま残ります。
+`01` → `02` → `03` は、それぞれ独立したプロジェクトです。同じサフィックスでフォルダを移動して `npx cdk deploy` すると、**同じ AWS スタックが、そのフォルダの中身で更新されます**。前のフォルダで書き換えたコードは、そのまま残ります。
 
 `02-workshop/` は、穴が空いたままでも最後まで遊べます（AI の代わりに、固定のお題・ヒントの発言・ランダム投票が使われます）。STEP を埋めるたびに、その部分が AI に変わります。
+
+## 同じ AWS アカウントを共用する場合
+
+参加者やチームごとに、重複しないサフィックス（半角英数字とハイフンで1〜33文字）を決めます。CloudShell と code-server の両方で、コマンドを実行するターミナルを開くたびに同じ値を設定してください。
+
+```bash
+export WORDWOLF_SUFFIX=team01  # team01 を自分のサフィックスに置き換える
+```
+
+この例では開発環境が `wordwolf-dev-env-team01`、アプリのスタックが `WordwolfStackteam01`、AgentCore Runtime が `wordwolf_agent_team01` になります。デプロイ、状態や出力の確認、後片付けまで同じ値を使います。`cdk bootstrap` はアカウント・リージョンで共用します。
+
+以前から `-c suffix=...` でデプロイしていた場合は、同じ値を使って更新すると AgentCore Runtime が置き換わります。ARN を直接使う場合は、更新後の `AgentRuntimeArn` を使ってください。
 
 ## 必要なもの
 
@@ -201,9 +213,9 @@ npx cdk deploy
    ./deploy.sh delete
    ```
 
-先に開発環境を消すと、`cdk destroy` を実行する場所がなくなります。その場合は、CloudFormation のコンソールから `WordwolfStack` を削除してください。
+先に開発環境を消した場合は、CloudFormation のコンソールから自分のアプリのスタック（例 `WordwolfStackteam01`）を削除してください。
 
-`cdk bootstrap` で作られた `CDKToolkit` スタックは、ほかで CDK を使わないなら、S3 バケット（`cdk-` で始まるもの）を空にしてから削除できます。
+`cdk bootstrap` で作られた `CDKToolkit` スタックは、そのアカウント・リージョンで使う人やアプリがなくなったら、S3 バケット（`cdk-` で始まるもの）を空にしてから削除できます。
 
 ## よくあるつまずき
 
@@ -216,7 +228,7 @@ npx cdk deploy
 | LINE API入門 | Webhook の「検証」が失敗する | `.env` の鍵の貼り間違い・前後の空白。直して `npx cdk deploy` |
 | LINE API入門 | LINE から返事がない | 「Webhookの利用」がオンか、「応答メッセージ」がオフか確かめる |
 | 本編 | エージェントのコードを直したのに、動きが変わらない | `npm run build:agent` を忘れている。ビルドしてから `npx cdk deploy` |
-| 本編 | LINE から返事がない・AI の返事にならない | Lambda のログを見る：`aws logs tail /aws/lambda/<関数名> --since 10m`（関数名は CloudFormation の `WordwolfStack` のリソースで確認） |
+| 本編 | LINE から返事がない・AI の返事にならない | Lambda のログを見る：`aws logs tail /aws/lambda/<関数名> --since 10m`（関数名は CloudFormation で自分のアプリのスタックのリソースから確認） |
 
 ## 手元の PC で進める場合
 

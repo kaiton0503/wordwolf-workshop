@@ -9,6 +9,14 @@ JAWS-UG金沢 #113 ワークショップの、**開始前の準備**です。受
 
 ブラウザで使える VS Code（code-server）を、自分の AWS の中に作ります。手元の PC には何も入れません。
 
+同じ AWS アカウントを共用する場合は、CloudShell で次のコマンドを実行してから開発環境を作ります。`team01` は参加者やチームごとに異なる値に置き換えてください（半角英数字とハイフンで1〜33文字）。
+
+```bash
+export WORDWOLF_SUFFIX=team01
+```
+
+新しい CloudShell で `deploy.sh` を実行するときや、code-server のターミナルでアプリをデプロイするときも、同じサフィックスを設定します。
+
 1. [AWS マネジメントコンソール](https://console.aws.amazon.com/)にログインする（**AdministratorAccess** の権限があるユーザー）
 2. 右上のリージョンを **アジアパシフィック（東京）** にする
 3. 画面上部の **CloudShell** のアイコン（`>_`）を押す

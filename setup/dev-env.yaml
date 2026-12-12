@@ -41,14 +41,14 @@ Resources:
       EnableDnsSupport: true
       Tags:
         - Key: Name
-          Value: wordwolf-dev-env
+          Value: !Ref 'AWS::StackName'
 
   InternetGateway:
     Type: AWS::EC2::InternetGateway
     Properties:
       Tags:
         - Key: Name
-          Value: wordwolf-dev-env
+          Value: !Ref 'AWS::StackName'
 
   AttachGateway:
     Type: AWS::EC2::VPCGatewayAttachment
@@ -65,7 +65,7 @@ Resources:
       MapPublicIpOnLaunch: true
       Tags:
         - Key: Name
-          Value: wordwolf-dev-env
+          Value: !Ref 'AWS::StackName'
 
   PublicRouteTable:
     Type: AWS::EC2::RouteTable
@@ -73,7 +73,7 @@ Resources:
       VpcId: !Ref VPC
       Tags:
         - Key: Name
-          Value: wordwolf-dev-env
+          Value: !Ref 'AWS::StackName'
 
   PublicRoute:
     Type: AWS::EC2::Route
@@ -107,7 +107,7 @@ Resources:
           Description: All outbound traffic
       Tags:
         - Key: Name
-          Value: wordwolf-dev-env
+          Value: !Ref 'AWS::StackName'
 
   # ---------- IAM ----------
   # EC2 の中から cdk bootstrap / cdk deploy / aws コマンドを使うための権限。
@@ -149,7 +149,7 @@ Resources:
                 Resource: '*'
       Tags:
         - Key: Name
-          Value: wordwolf-dev-env
+          Value: !Ref 'AWS::StackName'
 
   InstanceProfile:
     Type: AWS::IAM::InstanceProfile
@@ -236,7 +236,7 @@ Resources:
           sudo -u ec2-user touch /home/ec2-user/SETUP_DONE
       Tags:
         - Key: Name
-          Value: wordwolf-dev-env
+          Value: !Ref 'AWS::StackName'
 
 Outputs:
   CodeServerURL:

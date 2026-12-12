@@ -2,6 +2,7 @@
 # ワークショップ用の開発環境（EC2 ＋ code-server）を作る・消すスクリプト
 # AWS CloudShell（東京リージョン）で実行する
 #
+#   export WORDWOLF_SUFFIX=team01  共用アカウントでは環境ごとに指定
 #   ./deploy.sh          作る
 #   ./deploy.sh outputs  URL を表示する
 #   ./deploy.sh status   状態を表示する
@@ -11,13 +12,19 @@
 
 set -euo pipefail
 
-STACK_NAME="wordwolf-dev-env"
-REGION="ap-northeast-1"
-TEMPLATE_FILE="$(cd "$(dirname "$0")" && pwd)/dev-env.yaml"
-
 info()  { echo -e "\033[0;32m[INFO]\033[0m $1"; }
 warn()  { echo -e "\033[1;33m[WARN]\033[0m $1"; }
 error() { echo -e "\033[0;31m[ERROR]\033[0m $1"; }
+
+SUFFIX="${WORDWOLF_SUFFIX:-}"
+if [[ ! "$SUFFIX" =~ ^[A-Za-z0-9-]{0,33}$ ]]; then
+    error "サフィックスは半角英数字とハイフンで33文字以内にしてください"
+    exit 1
+fi
+
+STACK_NAME="wordwolf-dev-env${SUFFIX:+-$SUFFIX}"
+REGION="ap-northeast-1"
+TEMPLATE_FILE="$(cd "$(dirname "$0")" && pwd)/dev-env.yaml"
 
 show_outputs() {
     local url

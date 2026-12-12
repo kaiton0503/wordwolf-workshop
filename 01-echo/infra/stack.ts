@@ -6,13 +6,13 @@ import type { Construct } from "constructs";
 import * as agentcore from "aws-cdk-lib/aws-bedrockagentcore";
 
 export class WordwolfStack extends Stack {
-    constructor(scope: Construct, id: string, props?: StackProps){
+    constructor(scope: Construct, id: string, props: StackProps & { runtimeName: string }){
         super(scope, id, props);
 
         // Strandsのエージェント（agent-dist/ をzipにしてAgentCoreで動かす）
         // 本編（workshop-start）でも同じ名前のまま、中身がワードウルフに置き換わる
         const agent = new agentcore.Runtime(this, "AgentRuntime",{
-            runtimeName: "wordwolf_agent",
+            runtimeName: props.runtimeName,
             agentRuntimeArtifact: agentcore.AgentRuntimeArtifact.fromCodeAsset({
                 path: "agent-dist/",
                 runtime: agentcore.AgentCoreRuntime.NODE_22,
