@@ -4,6 +4,8 @@
 
 開発環境がまだの人は、先に [はじめる前に：開発環境を作ろう](../setup/) を進めてください。
 
+同じ AWS アカウントを共用する場合は、ターミナルを開くたびに `export WORDWOLF_SUFFIX=team01` を実行してください（`team01` は自分のサフィックスに置き換えます）。CloudShell と code-server の両方で同じ値を使います。
+
 ---
 
 ## ① AWS入門
@@ -60,7 +62,7 @@ npx cdk deploy
 エージェントの ARN を、デプロイの出力から取り出して変数に入れます（手でコピーしなくて大丈夫です）。
 
 ```bash
-ARN=$(aws cloudformation describe-stacks --stack-name WordwolfStack \
+ARN=$(aws cloudformation describe-stacks --stack-name "WordwolfStack${WORDWOLF_SUFFIX:-}" \
   --query "Stacks[0].Outputs[?OutputKey=='AgentRuntimeArn'].OutputValue" --output text)
 echo $ARN
 ```
@@ -124,7 +126,7 @@ npx cdk deploy
 今度は `.env` があるので、Lambda も作られます。Webhook URL は次のコマンドでも取り出せます。
 
 ```bash
-aws cloudformation describe-stacks --stack-name WordwolfStack \
+aws cloudformation describe-stacks --stack-name "WordwolfStack${WORDWOLF_SUFFIX:-}" \
   --query "Stacks[0].Outputs[?OutputKey=='WebhookUrl'].OutputValue" --output text
 ```
 
@@ -135,7 +137,7 @@ aws cloudformation describe-stacks --stack-name WordwolfStack \
 ### 返事が来ないとき：ログを見る
 
 ```bash
-FN=$(aws cloudformation describe-stack-resources --stack-name WordwolfStack \
+FN=$(aws cloudformation describe-stack-resources --stack-name "WordwolfStack${WORDWOLF_SUFFIX:-}" \
   --query "StackResources[?ResourceType=='AWS::Lambda::Function'].PhysicalResourceId" --output text)
 aws logs tail /aws/lambda/$FN --since 10m
 ```

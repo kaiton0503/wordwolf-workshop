@@ -7,7 +7,7 @@ import { Table, AttributeType, BillingMode } from "aws-cdk-lib/aws-dynamodb"
 import * as agentcore from "aws-cdk-lib/aws-bedrockagentcore";
 
 export class WordwolfStack extends Stack {
-    constructor(scope: Construct, id: string, props?: StackProps){
+    constructor(scope: Construct, id: string, props: StackProps & { runtimeName: string }){
         super(scope, id, props);
 
         // .envからLINEの鍵を読む（app.tsと同じチェック）
@@ -27,7 +27,7 @@ export class WordwolfStack extends Stack {
 
         // Strandsのエージェント（agent-dist/ をzipにしてAgentCoreで動かす）
         const agent = new agentcore.Runtime(this, "AgentRuntime",{
-            runtimeName: "wordwolf_agent",
+            runtimeName: props.runtimeName,
             agentRuntimeArtifact: agentcore.AgentRuntimeArtifact.fromCodeAsset({
                 path: "agent-dist/",
                 runtime: agentcore.AgentCoreRuntime.NODE_22,
